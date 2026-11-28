@@ -1,3 +1,5 @@
+import {selectStageAssets} from '../systems/StageAssets.js';
+import {CHARACTERS as dndCast} from '../config/assetManifest.js';
 import {gothicTitle,relicRule} from '../ui/GothicArt.js';
 /** MONKEY MIND III | MODULE
  * Loads the registered assets; handles missing art and optional audio.
@@ -11,6 +13,8 @@ export class PreloadScene extends Phaser.Scene {
     constructor() { super('PreloadScene'); }
 
     preload() {
+        // DND FAST START
+        this.bootAssets=selectStageAssets(assetManifest,dndCast,'title');
         this.failedAssets = [];
         this.failedAudio = [];
         const x = GAME_WIDTH / 2, y = GAME_HEIGHT / 2;
@@ -29,14 +33,17 @@ export class PreloadScene extends Phaser.Scene {
         const cleanup = () => { this.load.off('progress', progress); this.load.off('loaderror', error); this.events.off('shutdown', cleanup); };
         this.load.once('complete', () => { progress(1); cleanup(); });
         this.events.once('shutdown', cleanup);
+        globalThis.document?.getElementById('dnd-boot-shell')?.remove();
         this.load.setPath(ASSET_PATH);
-        for (const a of assetManifest.images) this.load.image(a.key, a.url);
-        for (const a of assetManifest.atlases) this.load.atlas(a.key, a.textureURL, a.atlasURL);
-        for (const a of assetManifest.audio) this.load.audio(a.key, a.url);
+        this.load.maxParallelDownloads=4;
+        for (const a of this.bootAssets.images) this.load.image(a.key, a.url);
+        for (const a of this.bootAssets.atlases) this.load.atlas(a.key, a.textureURL, a.atlasURL);
+        for (const a of this.bootAssets.audio) this.load.audio(a.key, a.url);
     }
 
     create() {
-        const missing = [...new Set([...this.failedAssets, ...[...assetManifest.images, ...assetManifest.atlases].filter(a => !this.textures.exists(a.key)).map(a=>a.key)])];
+        const boot=this.bootAssets||assetManifest;
+        const missing = [...new Set([...this.failedAssets, ...[...boot.images, ...boot.atlases].filter(a => !this.textures.exists(a.key)).map(a=>a.key)])];
         if (missing.length) {
             this.status.setColor('#EF7777').setText(`Required artwork failed to load (${missing.length}):\n${missing.slice(0,8).join(', ')}${missing.length>8?' …':''}\nCheck F12 > Console for full details.`);
             console.error('[Required assets missing]', missing);
@@ -44,9 +51,9 @@ export class PreloadScene extends Phaser.Scene {
             retry.once('pointerdown',()=>globalThis.location?.reload());
             return;
         }
-        const audioMissing = [...new Set([...this.failedAudio,...assetManifest.audio.filter(a=>!this.cache.audio.exists(a.key)).map(a=>a.key)])];
+        const audioMissing = [...new Set([...this.failedAudio,...boot.audio.filter(a=>!this.cache.audio.exists(a.key)).map(a=>a.key)])];
         if(audioMissing.length)console.warn('[Audio unavailable — continuing]',audioMissing);
         this.status.setText(audioMissing.length ? 'Artwork ready. Some audio is unavailable.' : 'Character library ready.');
-        this.time.delayedCall(350, () => this.scene.start('TitleScene'));
+        this.time.delayedCall(50, () => this.scene.start('TitleScene'));
     }
 }

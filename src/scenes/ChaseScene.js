@@ -1,3 +1,5 @@
+import {queueChapter,chapterReady} from '../systems/StageAssets.js';
+import {ASSET_PATH as dndAssetPath,assetManifest as dndManifest} from '../config/assetManifest.js';
 /** MONKEY MIND III | MODULE
  * Exploration simulation, enemies, collectibles, player health, level HUD and boss gate.
  * Customization map: docs/CUSTOMIZATION.md
@@ -20,7 +22,11 @@ import { END, GROUND, REQUIRED, TOTAL, zones, checkpointXs, gaps, hazards, enemy
 export class ChaseScene extends Phaser.Scene {
  constructor(){super('ChaseScene');}
  init(data={}){this.saved=data.checkpoint||null;}
+ preload(){ // DND CHAPTER LOADER
+  queueChapter(this,dndManifest,CHARACTERS,dndAssetPath,'chase');
+ }
  create(){
+  if(!chapterReady(this))return;
   markChapter('chase',{},this.saved);this.audio=new AudioDirector(this);this.cloneTaunted=false;registerCharacterAnimations(this);initCombat(this);this.count=0;this.hp=100;this.finished=false;this.dir=1;this.vx=0;this.vy=0;this.grounded=true;this.jumps=0;this.stunUntil=0;this.damageUntil=0;this.enemies=[];this.bananas=[];this.scroll=0;this.ammo=3;this.energy=0;this.shots=[];this.attack=null;this.ready=0;this.dashUntil=0;this.dashReady=0;this.guard=false;this.combo=0;this.comboUntil=0;this.chainUntil=-1;this.chainIndex=-1;this.moveTime=0;this.moveAxis=0;
   this.potions=[];this.hostile=[];this.usedBananas=new Set(this.saved?.bananas||[]);this.usedPotions=new Set(this.saved?.potions||[]);this.deadEnemies=new Set(this.saved?.enemies||[]);this.checkpoint=this.saved;this.zone=-1;this.oldBg=null;this.hp=this.saved?.hp??100;this.count=this.usedBananas.size;this.ammo=this.saved?.ammo??3;this.energy=this.saved?.energy??0;
   this.bg=cover(this.add.image(W/2,H/2,'forest-bg'),W,H,1.04).setScrollFactor(0).setDepth(-20);this.atmosphere=new Atmosphere(this,W,H,{count:18});screenShade(this,W,H,15);this.hudSignature=null;
@@ -162,7 +168,7 @@ export class ChaseScene extends Phaser.Scene {
   }
   for(const shot of this.hostile){const previous=shot.sp.x;shot.sp.x+=shot.dir*310*dt;if(projectileCrosses(previous,shot.sp.x,this.hero.x,42)&&Math.abs(shot.sp.y-(this.hero.y-65))<55){this.hit(9,shot.dir);shot.until=0;}if(now>=shot.until||shot.sp.x<0||shot.sp.x>END)shot.sp.destroy();}this.hostile=this.hostile.filter(s=>s.sp.active);
  }
- update(_,delta){
+ update(_,delta){if(this.dndLoadFailed)return;
   const input=this.inputState,c=input.sample();if(this.cinematic?.update(c))return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;const now=this.combatNow;
   const stunned=now<this.stunUntil;const axis=stunned?0:Number(c.right)-Number(c.left);if(!stunned&&c.guard&&this.grounded&&this.attack&&canStart(this,now,'crouch')){this.attack=null;this.ready=now;this.chainUntil=-1;}this.guard=!stunned&&c.guard&&this.grounded&&!this.attack&&now>=this.dashUntil;
   if(axis&&!this.attack&&now>=this.dashUntil)this.dir=axis;

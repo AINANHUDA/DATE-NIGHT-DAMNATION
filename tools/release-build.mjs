@@ -7,7 +7,7 @@ const projectRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'
 export const releaseName='release-monkey-mind-iii';
 const marker='release-info.json';
 const notices=['credits.html','licenses/AETHER-CLASH-CODE.txt','licenses/AETHER-CLASH-ASSETS.md','licenses/RAJDHANI-OFL.txt'];
-export const vercelConfig={framework:null,buildCommand:'',installCommand:'',outputDirectory:'.',headers:[{source:'/assets/:path*',headers:[{key:'Cache-Control',value:'public, max-age=0, must-revalidate'}]}]};
+export const vercelConfig={framework:null,buildCommand:'',installCommand:'',outputDirectory:'.',headers:[{"source":"/","headers":[{"key":"Cache-Control","value":"public, max-age=0, must-revalidate"}]},{"source":"/index.html","headers":[{"key":"Cache-Control","value":"public, max-age=0, must-revalidate"}]},{"source":"/assets/:path*","headers":[{"key":"Cache-Control","value":"public, max-age=3600, must-revalidate"}]}]}; // DND FAST CACHE
 export async function loadManifest(root){
  const config=JSON.parse(await fs.readFile(path.join(root,'src/config/characterAtlasData.json'),'utf8'));
  const voices=JSON.parse(await fs.readFile(path.join(root,'src/audio/voiceLines.json'),'utf8'));
@@ -43,7 +43,7 @@ async function main(){
  try{
   const publicDir=path.join(temp,'public');await stageAssets(root,publicDir,files);
   const {build}=await import('vite');
-  await build({root,base:'/',publicDir,build:{outDir:fresh,emptyOutDir:true,sourcemap:false},plugins:[{name:'monkey-mind-release-html',transformIndexHtml:{order:'pre',handler(html){return html.replace(/<link\b[^>]*href=["']\/?vite\.svg["'][^>]*>/gi,'').replace(/<title>[\s\S]*?<\/title>/i,'<title>MONKEY MIND III — THE RESCUE</title>');}}}]});
+  await build({root,base:'/',publicDir,build:{outDir:fresh,emptyOutDir:true,sourcemap:false},plugins:[{name:'monkey-mind-release-html',transformIndexHtml:{order:'pre',handler(html){return html.replace(/<link\b[^>]*href=["']\/?vite\.svg["'][^>]*>/gi,'').replace(/<title>[\s\S]*?<\/title>/i,'<title>Date Night Damnation</title>');}}}]});
   const bytes=await verifyOutput(fresh,files);
   await fs.writeFile(path.join(fresh,'vercel.json'),JSON.stringify(vercelConfig,null,2)+'\n');
   await fs.writeFile(path.join(fresh,marker),JSON.stringify({game:'MONKEY MIND III — THE RESCUE',version:'0.8.6-rc.1',assets:files.length,generatedAt:new Date().toISOString()},null,2)+'\n');

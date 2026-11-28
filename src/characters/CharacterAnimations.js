@@ -9,7 +9,7 @@ export function animationKey(id, state) { return `${id}:${state}`; }
 
 export function registerCharacterAnimations(scene) {
     for (const c of Object.values(CHARACTERS)) {
-        if (!scene.textures.exists(c.texture)) throw new Error(`Missing texture: ${c.texture}`);
+        if (!scene.textures.exists(c.texture)) continue; // DND LAZY ATLAS — per-chapter required textures checked before create
         const texture = scene.textures.get(c.texture);
         texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
         for (const [state, data] of Object.entries(c.animations)) {

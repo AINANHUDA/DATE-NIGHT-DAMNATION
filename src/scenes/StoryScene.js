@@ -1,3 +1,5 @@
+import {queueChapter,chapterReady} from '../systems/StageAssets.js';
+import {ASSET_PATH as dndAssetPath,assetManifest as dndManifest} from '../config/assetManifest.js';
 /** MONKEY MIND III | MODULE
  * Cinematic staging, actor positioning, text reveal and chapter events.
  * Customization map: docs/CUSTOMIZATION.md
@@ -15,7 +17,11 @@ import { NAMES, SCENES } from '../config/storyDialogue.js';
 export class StoryScene extends Phaser.Scene {
  constructor(){super('StoryScene');}
  init(data={}){this.chapter=SCENES[data.chapter]?data.chapter:'prologue';this.payload=data.payload||{};this.gate=!!data.gate;}
+ preload(){ // DND CHAPTER LOADER
+  queueChapter(this,dndManifest,CHARACTERS,dndAssetPath,'story:'+this.chapter,SCENES[this.chapter].bg);
+ }
  create(){
+  if(!chapterReady(this))return;
   this.menuOpening=false;markChapter(this.chapter,this.payload);this.audio=new AudioDirector(this);this.audio.setTrack(this.chapter==='ending'?'music-victory':this.chapter==='prologue'?'music-date':'music-sanctuary');this.audio.setAmbience(this.chapter==='prologue'||this.chapter==='ending'?'ambient-woods':'ambient-sanctuary');this.part=0;this.nextAllowedAt=this.time.now+(this.gate?750:420);this.leaving=false;this.typing=false;this.actors={};this.cameras.main.resetFX();registerCharacterAnimations(this);this.script=SCENES[this.chapter];
   this.bg=cover(this.add.image(W/2,H/2,this.script.bg),W,H);this.tweens.add({targets:this.bg,scaleX:this.bg.scaleX*1.035,scaleY:this.bg.scaleY*1.035,yoyo:true,repeat:-1,duration:12000,ease:'Sine.InOut'});
   const floor=540;

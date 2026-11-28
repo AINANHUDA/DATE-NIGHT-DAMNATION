@@ -1,3 +1,5 @@
+import {queueChapter,chapterReady} from '../systems/StageAssets.js';
+import {ASSET_PATH as dndAssetPath,assetManifest as dndManifest} from '../config/assetManifest.js';
 /** MONKEY MIND III | MODULE
  * Both boss arenas: fighters, player attacks, HP, HUD, cage, KO and rescue progression.
  * Customization map: docs/CUSTOMIZATION.md
@@ -20,7 +22,11 @@ import { MOTION, drive, locomotion, approach } from '../combat/Movement.js';
 export class BossBattleScene extends Phaser.Scene {
  constructor(){super('BossBattleScene');}
  init(data){this.startStage=data?.stage===1?1:0;this.startHp=Number.isFinite(data?.hp)?clamp(data.hp,1,100):100;this.collectedBananas=Number.isFinite(data?.bananas)?data.bananas:12;this.startAmmo=Number.isFinite(data?.ammo)?data.ammo:Math.max(3,Math.floor(this.collectedBananas/3));this.startEnergy=Number.isFinite(data?.energy)?data.energy:0;}
+ preload(){ // DND CHAPTER LOADER
+  queueChapter(this,dndManifest,CHARACTERS,dndAssetPath,'boss:'+this.startStage);
+ }
  create(){
+  if(!chapterReady(this))return;
   this.sceneFailed=false;
   try{
    const camera=this.cameras.main;
@@ -159,7 +165,7 @@ export class BossBattleScene extends Phaser.Scene {
 
  advance(){this.director?.clear();this.transition=true;this.sfx('announcer-ko');this.boss.vx=0;this.floatText(W/2,250,'MINI MALIHA DEFEATED','#ffe39b');this.time.delayedCall(1100,()=>chapterWipe(this,W,H,()=>this.scene.start('StoryScene',{chapter:'final',payload:{stage:1,bananas:this.collectedBananas,ammo:this.ammo+3,energy:this.energy,hp:Math.min(100,Math.max(65,this.player.hp+35))}})));}
  finish(win){if(this.finished)return;this.director?.clear();this.finished=true;this.sfx('announcer-ko');this.audio?.setTrack(win?'music-victory':null);this.audio?.cue(win?'victory':'meme-faa',.55,1200);this.inputState.clear();if(win){this.time.delayedCall(1000,()=>chapterWipe(this,W,H,()=>this.scene.start('StoryScene',{chapter:'ending',payload:{bananas:this.collectedBananas}})));return;}const veil=this.add.rectangle(W/2,H/2,650,180,0x10131c,.86).setDepth(110);this.text(W/2,H/2-45,'K.O. — TRY AGAIN',40,'#ffe7ae').setOrigin(.5).setDepth(111);const retry=this.text(W/2,H/2+40,'RETRY BATTLE',21).setOrigin(.5).setDepth(111).setInteractive({useHandCursor:true});let restarting=false;const again=()=>{if(restarting)return;restarting=true;this.scene.restart({stage:this.startStage,bananas:this.collectedBananas,ammo:this.startAmmo,energy:this.startEnergy,hp:this.startHp});};retry.on('pointerdown',again);this.input.keyboard.once('keydown-ENTER',again);this.events.once('shutdown',()=>this.input.keyboard.off('keydown-ENTER',again));}
- update(time,delta){if(this.sceneFailed)return;try{this.updateArena(time,delta);}catch(error){this.showSceneError(error);}}
+ update(time,delta){if(this.dndLoadFailed)return;if(this.sceneFailed)return;try{this.updateArena(time,delta);}catch(error){this.showSceneError(error);}}
  updateArena(_,delta){const c=this.inputState.sample();if(this.cinematic?.update(c))return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;this.now=this.combatNow;if(!this.started)this.start();this.activateAudio();
   if(!this.transition){this.playerControl(c,dt);if(this.cinematic?.active)return;this.enemyControl(dt);if(this.cinematic?.active)return;this.impact(this.player,this.boss);if(this.boss.hp>0)this.impact(this.boss,this.player);this.stepProjectiles(dt);if(this.boss.hp>0&&this.player.hp>0)this.director.update(dt);}else{this.player.vx=0;}
   // Gentle body separation avoids overlapping fighters.

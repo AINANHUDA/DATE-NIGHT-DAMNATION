@@ -1,0 +1,8 @@
+# Fast Start — Date Night Damnation
+
+- The inline HTML startup shell displays before the game engine finishes downloading. It is not a separate playable menu.
+- The Phaser preloader loads only the title background, Ainan atlas, date music and two menu effects. Later scene preload hooks select the required cast, background, effects, music and voices. Exploration's three regions are loaded together because they are one continuous map. Assets stay in Phaser's caches until the page closes. Replays, chapter select and continue use the same preload hooks.
+- Required-art failure blocks scene creation and offers a return to title; optional audio errors are logged and do not block play.
+- Vercel headers allow stable asset URLs to be reused for one hour, then require revalidation. HTML revalidates immediately. A recently edited asset may remain cached for an hour; force refresh during development. No service worker or saved-data deletion is introduced.
+- FFmpeg reduces existing non-voice music, ambience and effects only when output is at least 10% smaller and decodes correctly. Original audio is backed up outside the repository; no dialogue/announcer recordings are encoded. Compression is lossy. Existing formats, channels and sample rates are retained where supported by the encoder. Listen for artifacts/loop seams before publishing.
+- `node tests/fast-start.mjs` runs the stage-selection and loader simulation. The installer runs existing release QA and production build; it does not push or deploy. Physical-device testing is still required. The change cannot fix DNS, ISP routing, or a connection timeout before HTML arrives.
