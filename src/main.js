@@ -19,7 +19,8 @@ let disposed = false;
 async function boot() {
     if (typeof FontFace !== 'undefined' && document.fonts) {
         const face = new FontFace('Rajdhani', `url(${import.meta.env.BASE_URL}assets/fonts/Rajdhani-Bold.ttf)`, {weight:'700'});
-        try { await Promise.race([face.load().then(f => document.fonts.add(f)), new Promise(resolve => setTimeout(resolve, 1000))]); } catch (error) { console.warn('[Font] Using fallback', error); }
+        let timer;
+        try { await Promise.race([face.load().then(f => document.fonts.add(f)), new Promise(resolve => {timer=setTimeout(resolve,1000);})]); } catch (error) { console.warn('[Font] Using fallback', error); } finally {clearTimeout(timer);}
     }
     if (!disposed) engine.start(scenes);
 }

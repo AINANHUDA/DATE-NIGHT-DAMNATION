@@ -4,7 +4,7 @@ import {joystickVector,joystickActions,emblem} from './RelicControls.js';
  * Customization map: docs/CUSTOMIZATION.md
  */
 // One shared input path for both keyboard and on-screen buttons.
-const CODE={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',Space:'jump',KeyS:'guard',ArrowDown:'guard',KeyI:'guard',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'attack',KeyK:'heavy',KeyL:'skill',KeyU:'shoot',KeyO:'ultimate'};
+const CODE={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyW:'jump',ArrowUp:'jump',Space:'jump',KeyS:'guard',ArrowDown:'guard',KeyI:'guard',ShiftLeft:'dash',ShiftRight:'dash',KeyJ:'attack',KeyK:'heavy',KeyL:'skill',KeyU:'shoot',KeyO:'ultimate',KeyZ:'attack',KeyC:'heavy',KeyX:'skill',KeyV:'shoot',KeyB:'ultimate',KeyE:'dash'};
 const ACTIONS=['left','right','jump','guard','dash','attack','heavy','skill','shoot','ultimate'];
 const TAPS=new Set(['jump','dash','attack','heavy','skill','shoot','ultimate']);
 const REPEAT=new Set(['attack','heavy','shoot']);

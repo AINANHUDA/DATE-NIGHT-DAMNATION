@@ -3,7 +3,7 @@
  * Customization map: docs/CUSTOMIZATION.md
  */
 import { cover, cameraTarget, damp, meter, hudPlate, bananaSeal, portrait, screenShade, Atmosphere, syncShadow, setTextIfChanged } from '../ui/Presentation.js';
-import { checkpointHealth, gateSupplies, nextBanana } from '../world/CampaignBalance.js';
+import { checkpointHealth, gateSupplies, nextBanana, enemyTuning } from '../world/CampaignBalance.js';
 import { markChapter, incomingDamage, settings } from '../systems/CampaignProfile.js';
 import { installPause } from './MenuScene.js';
 import { AudioDirector, audioSettings } from '../audio/AudioDirector.js';
@@ -35,7 +35,7 @@ export class ChaseScene extends Phaser.Scene {
   for(const [x,y] of groundBananas)this.banana(x,y);
   for(const [x,y] of secretBananas)this.banana(x,y);
   for(const x of potionHomes)this.potion(x,GROUND-40);
-  for(const x of enemyHomes){if(this.deadEnemies.has(x))continue;const i=enemyHomes.indexOf(x);const sp=this.add.sprite(x,GROUND,CHARACTERS['mini-maliha'].texture);setCharacter(sp,'mini-maliha',110);sp.setTint([0xd1c4ff,0xffbbb0,0xa9deff][i%3]).setDepth(3).setFlipX(true);this.enemies.push({s:sp,shadow:this.add.ellipse(x,GROUND+2,62,13,0x111520,.28).setDepth(2),x,home:x,segment:groundAt(x),dir:-1,hp:i%3===2?52:36,until:0,impact:0,type:i%3,kind:'',next:0});}
+  for(const x of enemyHomes){if(this.deadEnemies.has(x))continue;const i=enemyHomes.indexOf(x);const sp=this.add.sprite(x,GROUND,CHARACTERS['mini-maliha'].texture);setCharacter(sp,'mini-maliha',110);sp.setTint([0xd1c4ff,0xffbbb0,0xa9deff][i%3]).setDepth(3).setFlipX(true);this.enemies.push({s:sp,shadow:this.add.ellipse(x,GROUND+2,62,13,0x111520,.28).setDepth(2),x,home:x,segment:groundAt(x),dir:-1,hp:Math.round((i%3===2?52:36)*enemyTuning(settings.difficulty).hp),until:0,impact:0,type:i%3,kind:'',next:0});}
   for(const x of checkpointXs){this.add.image(x,GROUND-75,'fx-cora-feather').setDisplaySize(95,95).setAlpha(.75).setDepth(2);this.add.text(x,GROUND-155,'CHECKPOINT',{fontSize:'17px',color:'#ffe3a1',fontStyle:'bold',stroke:'#132015',strokeThickness:3}).setOrigin(.5);}
   this.add.image(END-160,GROUND-110,'fx-naja-cyclone').setDisplaySize(170,200).setAlpha(.8).setDepth(2);
   this.add.text(END-160,GROUND-246,'BOSS GATE',{fontSize:'21px',fontStyle:'bold',color:'#fff1b8',stroke:'#15151e',strokeThickness:4}).setOrigin(.5);
@@ -155,19 +155,19 @@ export class ChaseScene extends Phaser.Scene {
    }
    if(now<e.until)continue;
    if(dist<520){if(!this.cloneTaunted){this.cloneTaunted=true;this.audio?.say('clone');}e.dir=dx>=0?1:-1;const ranged=e.type===1,heavy=e.type===2;const reach=ranged?330:heavy?115:80;
-    if(dist<=reach&&vertical<(ranged?230:105)&&now>=e.next){e.kind=ranged?'ranged':heavy?'heavy':'melee';e.until=now+(heavy?1000:750);e.impact=now+(heavy?420:260);e.next=now+(ranged?2000:heavy?1750:1250);e.s.setFlipX(e.dir<0);e.s.play(animationKey('mini-maliha',ranged?'skill1':heavy?'attack2':'attack1'));continue;}
-    if(dist>reach-20)e.s.x+=e.dir*(heavy?78:ranged?85:132)*dt;else if(ranged&&dist<130)e.s.x-=e.dir*70*dt;else {e.s.play(animationKey('mini-maliha','idle'),true);continue;}
-   }else{if(e.s.x>e.home+85)e.dir=-1;else if(e.s.x<e.home-85)e.dir=1;e.s.x+=e.dir*40*dt;}
+    if(dist<=reach&&vertical<(ranged?230:105)&&now>=e.next){e.kind=ranged?'ranged':heavy?'heavy':'melee';e.until=now+(heavy?1000:750);e.impact=now+(heavy?420:260);e.next=now+Math.round((ranged?2000:heavy?1750:1250)*enemyTuning(settings.difficulty).cooldown);e.s.setFlipX(e.dir<0);e.s.play(animationKey('mini-maliha',ranged?'skill1':heavy?'attack2':'attack1'));continue;}
+    if(dist>reach-20)e.s.x+=e.dir*(heavy?78:ranged?85:132)*dt*enemyTuning(settings.difficulty).speed;else if(ranged&&dist<130)e.s.x-=e.dir*70*dt*enemyTuning(settings.difficulty).speed;else {e.s.play(animationKey('mini-maliha','idle'),true);continue;}
+   }else{if(e.s.x>e.home+85)e.dir=-1;else if(e.s.x<e.home-85)e.dir=1;e.s.x+=e.dir*40*dt*enemyTuning(settings.difficulty).speed;}
    e.s.x=Phaser.Math.Clamp(e.s.x,e.segment.x+18,e.segment.x+e.segment.w-18);e.s.setFlipX(e.dir<0);e.s.play(animationKey('mini-maliha','walk'),true);
   }
   for(const shot of this.hostile){const previous=shot.sp.x;shot.sp.x+=shot.dir*310*dt;if(projectileCrosses(previous,shot.sp.x,this.hero.x,42)&&Math.abs(shot.sp.y-(this.hero.y-65))<55){this.hit(9,shot.dir);shot.until=0;}if(now>=shot.until||shot.sp.x<0||shot.sp.x>END)shot.sp.destroy();}this.hostile=this.hostile.filter(s=>s.sp.active);
  }
  update(_,delta){
-  const input=this.inputState,c=input.sample();if(this.cinematic?.update())return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;const now=this.combatNow;
-  const stunned=now<this.stunUntil;const axis=stunned?0:Number(c.right)-Number(c.left);this.guard=!stunned&&c.guard&&this.grounded&&!this.attack&&now>=this.dashUntil;
+  const input=this.inputState,c=input.sample();if(this.cinematic?.update(c))return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;const now=this.combatNow;
+  const stunned=now<this.stunUntil;const axis=stunned?0:Number(c.right)-Number(c.left);if(!stunned&&c.guard&&this.grounded&&this.attack&&canStart(this,now,'crouch')){this.attack=null;this.ready=now;this.chainUntil=-1;}this.guard=!stunned&&c.guard&&this.grounded&&!this.attack&&now>=this.dashUntil;
   if(axis&&!this.attack&&now>=this.dashUntil)this.dir=axis;
   if(!stunned&&c.jumpPressed&&this.jumps<2&&!this.guard){this.vy=this.jumps===0?-MOTION.jump:-MOTION.doubleJump;this.jumps++;this.grounded=false;this.audio?.cue('jump');input.consume('jump');}
-  if(!stunned&&c.dashPressed){if(now>=this.dashReady&&!this.guard&&!this.attack){this.dashDir=axis||this.dir;this.dir=this.dashDir;this.dashUntil=now+MOTION.dashMs;this.dashReady=now+MOTION.dashCooldown;this.vx=this.dashDir*MOTION.dash;this.flash('fenr-rush',this.hero.x-this.dir*40,this.hero.y-65,125);this.audio?.cue('dash');input.consume('dash');}else if(now<this.dashReady){input.tell('DASH RECHARGING',500);input.consume('dash');}}
+  if(!stunned&&c.dashPressed){if(now>=this.dashReady&&!this.guard&&(!this.attack||canStart(this,now,'dash'))){if(this.attack){this.attack=null;this.ready=now;this.chainUntil=-1;}this.dashDir=axis||this.dir;this.dir=this.dashDir;this.dashUntil=now+MOTION.dashMs;this.dashReady=now+MOTION.dashCooldown;this.vx=this.dashDir*MOTION.dash;this.flash('fenr-rush',this.hero.x-this.dir*40,this.hero.y-65,125);this.audio?.cue('dash');input.consume('dash');}else if(now<this.dashReady){input.tell('DASH RECHARGING',500);input.consume('dash');}}
   if(stunned){this.vx*=Math.pow(.12,dt);this.moveTime=0;this.moveAxis=0;}
   else drive(this,axis,dt,now,{guard:this.guard,attacking:!!this.attack});
   if(!stunned&&!this.guard){
@@ -182,7 +182,7 @@ export class ChaseScene extends Phaser.Scene {
   if(!this.grounded&&this.jumps===0)this.jumps=1;
   if(this.hero.y>H+80){this.resetFromFall();if(this.hp<=0){this.drawHud();this.end(false);return;}}
   if(this.grounded&&this.hero.y===GROUND&&safeGround(this.hero.x))this.lastSafeX=this.hero.x;
-  if(this.hero.y>=GROUND-19&&this.hero.y<=GROUND+15&&hazards.some(h=>this.hero.x>h.x-10&&this.hero.x<h.x+h.w+10))this.hit(12);
+  if(this.hero.y>=GROUND-19&&this.hero.y<=GROUND+15&&hazards.some(h=>this.hero.x>h.x-10&&this.hero.x<h.x+h.w+10))this.hit(12,-this.dir);
   this.updateAttack(now);this.hero.setFlipX((this.attack?.dir??this.dir)<0);
   if(!this.attack&&now>=this.stunUntil)this.pose(locomotion(this,this.grounded,this.guard));motionPlayback(this.hero,this.state,this.vx);
   for(const b of this.bananas){if(b.g.active&&Math.abs(this.hero.x-b.x)<38&&Math.abs(this.hero.y-62-b.y)<80){this.tweens.killTweensOf(b.g);b.g.destroy();this.audio?.cue('pickup',.3,75);this.usedBananas.add(b.id);this.count++;this.ammo++;this.energy=Math.min(100,this.energy+4);}}

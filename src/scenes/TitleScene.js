@@ -38,7 +38,7 @@ export class TitleScene extends Phaser.Scene {
   menuButton(224,613,240,'Settings',()=>openMenu(this,'settings'));
   menuButton(476,613,240,`Completed: ${profile.completed}`,()=>openMenu(this,'chapters'));
   this.add.text(W/2,H-15,'AETHER CLASH by Bang Tutorial • Adapted • CC BY-NC 4.0 • github.com/bangtutorial/aether-clash • Click for credits',{fontFamily:'Arial',fontSize:'12px',color:'#e4d7c7'}).setOrigin(.5,1).setDepth(4).setInteractive({useHandCursor:true}).on('pointerdown',()=>{if(!this.opening&&!this.menuOpening)globalThis.location.assign(`${import.meta.env.BASE_URL}credits.html`);});
-  const key=e=>{if(!e.repeat&&!this.menuOpening&&!this.opening)play();};this.input.keyboard.on('keydown-ENTER',key);this.events.once('shutdown',()=>this.input.keyboard.off('keydown-ENTER',key));
+  const key=e=>{if(!e.repeat&&!this.menuOpening&&!this.opening){if(profile.save)this.resumeStory();else play();}};this.input.keyboard.on('keydown-ENTER',key);this.events.once('shutdown',()=>this.input.keyboard.off('keydown-ENTER',key));
   if(recoveredFromBackup)this.add.text(W-25,25,'Save recovered from backup',{fontFamily:'Arial',fontSize:'16px',color:'#ffe0a2'}).setOrigin(1,0).setDepth(8);
   this.cameras.main.fadeIn(450);
  }

@@ -137,12 +137,13 @@ export class BossBattleScene extends Phaser.Scene {
   const p=this.player, input=this.inputState;
   if(p.hp<=0||this.now<p.stun){p.guard=false;return;}
   const axis=Number(c.right)-Number(c.left);
+  if(c.guard&&p.attack&&p.y===GROUND&&canStart(p,this.now,'crouch')){p.attack=null;p.ready=this.now;p.chainUntil=-1;}
   p.guard=c.guard&&!p.attack&&p.y===GROUND&&this.now>=(p.dashUntil||0);
   if(axis&&!p.attack&&this.now>=(p.dashUntil||0))p.dir=axis;
   else if(!p.guard&&!p.attack&&!axis&&this.boss.hp>0&&this.now>=(p.dashUntil||0))p.dir=this.boss.x>=p.x?1:-1;
   if(c.jumpPressed&&p.jumps<2&&!p.guard){p.vy=p.jumps===0?-MOTION.jump:-MOTION.doubleJump;p.jumps++;this.audio?.cue('jump');input.consume('jump');}
   if(c.dashPressed){
-   if(this.now>=(p.dashReady||0)&&!p.guard&&!p.attack){p.dashDir=axis||p.dir;p.dir=p.dashDir;p.dashUntil=this.now+MOTION.dashMs;p.dashReady=this.now+MOTION.dashCooldown;p.invulnerable=this.now+MOTION.dashMs;p.vx=p.dashDir*MOTION.dash;this.flash('fenr-rush',p.x-p.dir*45,p.y-75,p.dir,145);this.audio?.cue('dash');input.consume('dash');}
+   if(this.now>=(p.dashReady||0)&&!p.guard&&(!p.attack||canStart(p,this.now,'dash'))){if(p.attack){p.attack=null;p.ready=this.now;p.chainUntil=-1;}p.dashDir=axis||p.dir;p.dir=p.dashDir;p.dashUntil=this.now+MOTION.dashMs;p.dashReady=this.now+MOTION.dashCooldown;p.invulnerable=this.now+MOTION.dashMs;p.vx=p.dashDir*MOTION.dash;this.flash('fenr-rush',p.x-p.dir*45,p.y-75,p.dir,145);this.audio?.cue('dash');input.consume('dash');}
    else if(this.now<(p.dashReady||0)){input.tell('DASH RECHARGING',500);input.consume('dash');}
   }
   drive(p,axis,dt,this.now,{guard:p.guard,attacking:!!p.attack});
@@ -159,7 +160,7 @@ export class BossBattleScene extends Phaser.Scene {
  advance(){this.director?.clear();this.transition=true;this.sfx('announcer-ko');this.boss.vx=0;this.floatText(W/2,250,'MINI MALIHA DEFEATED','#ffe39b');this.time.delayedCall(1100,()=>chapterWipe(this,W,H,()=>this.scene.start('StoryScene',{chapter:'final',payload:{stage:1,bananas:this.collectedBananas,ammo:this.ammo+3,energy:this.energy,hp:Math.min(100,Math.max(65,this.player.hp+35))}})));}
  finish(win){if(this.finished)return;this.director?.clear();this.finished=true;this.sfx('announcer-ko');this.audio?.setTrack(win?'music-victory':null);this.audio?.cue(win?'victory':'meme-faa',.55,1200);this.inputState.clear();if(win){this.time.delayedCall(1000,()=>chapterWipe(this,W,H,()=>this.scene.start('StoryScene',{chapter:'ending',payload:{bananas:this.collectedBananas}})));return;}const veil=this.add.rectangle(W/2,H/2,650,180,0x10131c,.86).setDepth(110);this.text(W/2,H/2-45,'K.O. — TRY AGAIN',40,'#ffe7ae').setOrigin(.5).setDepth(111);const retry=this.text(W/2,H/2+40,'RETRY BATTLE',21).setOrigin(.5).setDepth(111).setInteractive({useHandCursor:true});let restarting=false;const again=()=>{if(restarting)return;restarting=true;this.scene.restart({stage:this.startStage,bananas:this.collectedBananas,ammo:this.startAmmo,energy:this.startEnergy,hp:this.startHp});};retry.on('pointerdown',again);this.input.keyboard.once('keydown-ENTER',again);this.events.once('shutdown',()=>this.input.keyboard.off('keydown-ENTER',again));}
  update(time,delta){if(this.sceneFailed)return;try{this.updateArena(time,delta);}catch(error){this.showSceneError(error);}}
- updateArena(_,delta){const c=this.inputState.sample();if(this.cinematic?.update())return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;this.now=this.combatNow;if(!this.started)this.start();this.activateAudio();
+ updateArena(_,delta){const c=this.inputState.sample();if(this.cinematic?.update(c))return;const dt=combatFrame(this,delta);if(!dt||this.finished)return;this.now=this.combatNow;if(!this.started)this.start();this.activateAudio();
   if(!this.transition){this.playerControl(c,dt);if(this.cinematic?.active)return;this.enemyControl(dt);if(this.cinematic?.active)return;this.impact(this.player,this.boss);if(this.boss.hp>0)this.impact(this.boss,this.player);this.stepProjectiles(dt);if(this.boss.hp>0&&this.player.hp>0)this.director.update(dt);}else{this.player.vx=0;}
   // Gentle body separation avoids overlapping fighters.
   if(this.boss.hp>0&&Math.abs(this.player.y-this.boss.y)<95){const dx=this.boss.x-this.player.x;if(Math.abs(dx)<65){const push=(65-Math.abs(dx))*.5,dir=dx>=0?1:-1;this.player.x-=dir*push;this.boss.x+=dir*push;}}

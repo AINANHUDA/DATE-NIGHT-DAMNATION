@@ -3,7 +3,7 @@
  * Customization map: docs/CUSTOMIZATION.md
  */
 import { cover } from '../ui/Presentation.js';
-import { markChapter, completeCampaign } from '../systems/CampaignProfile.js';
+import { markChapter, completeCampaign, session, profile } from '../systems/CampaignProfile.js';
 import { openMenu } from './MenuScene.js';
 import { AudioDirector, audioSettings } from '../audio/AudioDirector.js';
 import Phaser from 'phaser';
@@ -27,7 +27,7 @@ export class StoryScene extends Phaser.Scene {
   const shade=this.add.graphics().setDepth(10);shade.fillGradientStyle(0x050811,0x050811,0x050811,0x050811,.88,.88,0,0).fillRect(0,0,W,140);shade.fillGradientStyle(0x080d18,0x080d18,0x080d18,0x080d18,0,0,.98,.98).fillRect(0,470,W,250);shade.fillStyle(0x070b14,.98).fillRect(0,565,W,H-565);shade.fillStyle(0xc99f60,.85).fillRect(36,565,W-72,2);
   this.text(42,25,this.script.number,18,'#e5bc77').setDepth(11);this.text(42,52,this.script.title,35,'#fff0d1','Georgia').setDepth(11);
   // The opening date and kidnapping must play in order. Other cinematics retain optional skipping.
-  if(this.chapter!=='prologue'){const skip=this.text(W-42,32,'SKIP SCENE  ››',19,'#e4d7c4').setOrigin(1,0).setDepth(12).setInteractive({useHandCursor:true});skip.on('pointerdown',()=>this.leave());}const voiceToggle=this.text(W-42,60,'',14,'#e4d7c4').setOrigin(1,0).setDepth(12).setInteractive({useHandCursor:true});this.audio.onChange=()=>voiceToggle.setText(`SOUND ${audioSettings.enabled?'ON':'OFF'} (M)  •  VOICES ${audioSettings.voice?'ON':'OFF'} (V)`);this.audio.onChange();voiceToggle.on('pointerdown',()=>this.audio.toggleVoice());
+  if(this.chapter!=='prologue'||(session.replay&&profile.unlocked>0)){const skip=this.text(W-42,32,'SKIP SCENE  ››',19,'#e4d7c4').setOrigin(1,0).setDepth(12).setInteractive({useHandCursor:true});skip.on('pointerdown',()=>this.leave());}const voiceToggle=this.text(W-42,60,'',14,'#e4d7c4').setOrigin(1,0).setDepth(12).setInteractive({useHandCursor:true});this.audio.onChange=()=>voiceToggle.setText(`SOUND ${audioSettings.enabled?'ON':'OFF'} (M)  •  VOICES ${audioSettings.voice?'ON':'OFF'} (V)`);this.audio.onChange();voiceToggle.on('pointerdown',()=>this.audio.toggleVoice());
   this.speaker=this.text(48,579,'',21,'#f4c56d').setDepth(12);this.line=this.text(48,611,'',28,'#fff5e6').setDepth(12);this.line.setX(172).setWordWrapWidth(W-230);this.speaker.setX(172);this.speakerPortrait=this.add.image(93,639,'ainan-portrait').setDisplaySize(112,112).setDepth(12);this.add.rectangle(93,639,118,118,0x171820,0).setStrokeStyle(2,0xc99f60,.8).setDepth(13);
   this.nextLabel=this.text(W-44,H-14,'ENTER / TAP TO CONTINUE  ›',14,'#e9c98a').setOrigin(1,1).setDepth(13);
   this.progress=this.text(45,H-14,'',13,'#b5b6c4').setOrigin(0,1).setDepth(12);
@@ -54,5 +54,5 @@ export class StoryScene extends Phaser.Scene {
  }}
  show(){const [id,full,event]=this.script.lines[this.part];this.typeEvent?.remove(false);this.speaker.setText(NAMES[id]);this.speakerPortrait.setTexture(`${id}-portrait`).setDisplaySize(112,112);this.speaker.setColor(id==='maliha'?'#ff9ea5':id==='mini-maliha'?'#b9aaff':id==='jennifer'?'#a6e3ec':'#f4c56d');this.progress.setText(`${this.part+1} / ${this.script.lines.length}`);this.audio?.say(`${this.chapter}-${this.part}`);this.full=full;this.line.setText('');this.typing=true;let i=0;this.typeEvent=this.time.addEvent({delay:18,repeat:full.length-1,callback:()=>{this.line.setText(full.slice(0,++i));if(i>=full.length)this.typing=false;}});if(event)this.event(event);}
  next(){if(this.leaving||this.menuOpening||this.time.now<this.nextAllowedAt)return;this.nextAllowedAt=this.time.now+250;if(this.typing){this.typeEvent?.remove(false);this.line.setText(this.full);this.typing=false;return;}if(++this.part>=this.script.lines.length){this.leave();return;}this.show();}
- leave(){if(this.leaving||this.menuOpening)return;if(this.chapter==='prologue'&&this.part<this.script.lines.length)return;this.audio?.stopVoice();this.audio?.cue('gate');this.leaving=true;this.typeEvent?.remove(false);const data={...this.payload};if(this.chapter==='mini')data.stage=0;if(this.chapter==='final')data.stage=1;if(this.chapter==='ending')completeCampaign();chapterWipe(this,W,H,()=>this.scene.start(this.script.next,data));}
+ leave(){if(this.leaving||this.menuOpening)return;if(this.chapter==='prologue'&&this.part<this.script.lines.length&&!(typeof session!=='undefined'&&session.replay&&profile.unlocked>0))return;this.audio?.stopVoice();this.audio?.cue('gate');this.leaving=true;this.typeEvent?.remove(false);const data={...this.payload};if(this.chapter==='mini')data.stage=0;if(this.chapter==='final')data.stage=1;if(this.chapter==='ending')completeCampaign();chapterWipe(this,W,H,()=>this.scene.start(this.script.next,data));}
 }
